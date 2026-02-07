@@ -18,7 +18,7 @@ class AuthController extends Controller
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'department_id' => 'required|integer|exists:departments,id',
-            'role' => 'required|string|in:Admin,Manager,Employee'
+            'role' => 'required|string|in:admin,manager,employee'
         ]);
 
         $user = User::create([
@@ -52,20 +52,29 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('api-token')->plainTextToken;
-        return response()->json([
-            'user' => $user,
-            'token' => $token
-        ]);
+        $user->load('roles', 'permissions');
+            
+            return response()->json([
+                'token' => $token,
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'roles' => $user->roles->pluck('name')->toArray(),
+                    'permissions' => $user->getAllPermissions()->pluck('name')->toArray(),
+                    'department_id' =>$user->department_id,
+                ],
+            ]);
+
+            return response()->json('The user does not exist');
 
     }
 
        public function logout()
     {
-       Auth::user()->currentAccessToken()->delete();
+        Auth::user()->currentAccessToken()->delete();
 
-        return response()->json([
-            'message' => "You've log out successfully",
-        ]);
+        return response()->json('Logout successfully');
     }
 
      public function user()

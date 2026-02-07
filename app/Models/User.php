@@ -23,6 +23,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'department_id'
     ];
 
     /**
@@ -48,8 +50,13 @@ class User extends Authenticatable
         ];
     }
 
-     public function documents()
+     public function department()
      {
-        return $this->hasMany(Document::class);
+        return $this->belongsTo(Department::class);
+    }
+
+    public function document()
+    {
+        return $this->hasMany(Document::class, 'uploaded_by');
     }
 }

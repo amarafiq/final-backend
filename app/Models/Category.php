@@ -8,7 +8,7 @@ class Category extends Model
 {
     protected $fillable = ['title', 'description'];
 
-    public function documents()
+    public function document()
     {
         return $this->hasMany(Document::class);
 

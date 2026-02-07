@@ -8,9 +8,15 @@ class Department extends Model
 {
     protected $fillable = ['name'];
 
-     public function documents()
+     public function document()
     {
         return $this->hasMany(Document::class);
+
+    }
+
+    public function user()
+    {
+        return $this->hasMany(User::class);
 
     }
 }

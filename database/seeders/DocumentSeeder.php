@@ -91,19 +91,19 @@ class DocumentSeeder extends Seeder
             'Ethical guidelines for all employees.'
         ];
 
-        $access_levels = ['public', 'department', 'private'];
+        $access_level = ['public', 'department', 'private'];
 
         for ($i = 0; $i < 30; $i++) {
             if ($i < 15) {
-                $access_levels = 'public'; 
+                $access_level = 'public'; 
             } elseif ($i < 24) {
-                $access_levels = 'department'; 
+                $access_level = 'department'; 
             } else {
-                $access_levels = 'private';
+                $access_level = 'private';
             }
 
             // Pick random uploader (exclude admin for realism, but allowed)
-            $uploader = $users->random();
+            $uploader = $users->whereIn('role', ['admin', 'manager'])->random();
             $department_id = $uploader->department_id ?? $departments->random()->id;
 
             // Assign category
@@ -125,7 +125,7 @@ class DocumentSeeder extends Seeder
                 'category_id' => $category_id,
                 'department_id' => $department_id,
                 'uploaded_by' => $uploader->id,
-                'access_level' => $access_levels,
+                'access_level' => $access_level,
                 'download_count' => rand(0, 100),
             ]);
         }

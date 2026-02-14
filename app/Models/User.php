@@ -55,7 +55,7 @@ class User extends Authenticatable
         return $this->belongsTo(Department::class);
     }
 
-    public function document()
+    public function documents()
     {
         return $this->hasMany(Document::class, 'uploaded_by');
     }

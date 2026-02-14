@@ -19,10 +19,10 @@ class DocumentRequest extends FormRequest
         $rules = [
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'file' => 'sometimes|required|file|mimetypes:application/pdf,application/docx,application/xlsx,photo/jpg,photo/png|max:10240',
+            'file' => 'sometimes|required|file|mimetypes:application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/jpeg,image/png|max:10240',
             'category_id' => 'required|integer|exists:categories,id',
             'department_id' => 'required|integer|exists:departments,id',
-            'access_level' => 'required|string|exists:public,department,private',
+            'access_level' => 'required|string|in:public,department,private',
         ];
 
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
@@ -30,7 +30,7 @@ class DocumentRequest extends FormRequest
             $rules['description'] = 'nullable|string';
             $rules['category_id'] = 'sometimes|required|integer|exists:categories,id';
             $rules['department_id'] = 'sometimes|required|integer|exists:departments,id';
-            $rules['access_level'] = 'sometimes|required|string|exists:public,department,private';
+            $rules['access_level'] = 'sometimes|required|string|in:public,department,private';
 
         }
 

@@ -26,6 +26,10 @@ class DocumentCollection extends ResourceCollection
                         'id' => $document->department->id,
                         'name' => $document->department->name,
                     ] : null,
+                    'uploader' => $document->uploader ? [
+                        'id' => $document->uploader->id,
+                        'name' => $document->uploader->name,
+                    ] : null,
                     'access_level' => $document->access_level,
                     'category_id' => $document->category_id,
                     'department_id' => $document->department_id,

@@ -6,6 +6,7 @@ use App\Http\Requests\DocumentRequest;
 use App\Http\Resources\DocumentCollection;
 use App\Http\Resources\DocumentResource;
 use App\Models\Document;
+use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,28 @@ class DocumentsController extends Controller
         $this->authorize('viewAny', Document::class);
 
         $user = Auth::user();
-        $query = Document::accessibleBy($user)->with('category', 'department', 'user');
+                $query = Document::query();
+
+        if ($user->role === 'admin') {
+            // Admin sees all
+        } elseif ($user->role === 'manager') {
+            $query->where(function ($q) use ($user) {
+                $q->where('access_level', 'public')
+                  ->orWhere(function ($sub) use ($user) {
+                      $sub->where('access_level', 'department')
+                          ->where('department_id', $user->department_id);
+                  })
+                  ->orWhere(function ($sub) use ($user) {
+                      $sub->where('access_level', 'private')
+                          ->where('uploaded_by', $user->id);
+                  });
+            });
+        } else { // employee
+            $query->where('access_level', 'public');
+        }
+
+        $documents = $query->with('category', 'department', 'uploader')->get();
+
 
         // Search
         if ($request->has('search')) {
@@ -40,7 +62,7 @@ class DocumentsController extends Controller
             $query->where('department_id', $request->department_id);
         }
 
-        $documents = new DocumentCollection($query->paginate());
+        $documents = new DocumentCollection($query->get());
 
         return response()->json($documents, 200);
     }
@@ -49,8 +71,9 @@ class DocumentsController extends Controller
     // Display the specified document. 
     public function show($id)
     {
-        $document = Document::findOrFail();
-        $this->authorize('view', $document);
+        $document = Document::with(['category', 'department', 'uploader'])->findOrFail($id);
+
+        $this->authorize('view', $document); 
 
         $document = new DocumentResource($document);
 
@@ -65,9 +88,6 @@ class DocumentsController extends Controller
         $validated = $request->validated();
 
         $document = $request->user()->documents()->create($validated);
-        if ($validated->fails()) {
-            return response()->json(['errors' => $validated->errors()], 422);
-        }
 
         if($request->exists('file') && $validated['file']){
 
@@ -75,9 +95,9 @@ class DocumentsController extends Controller
         $file_name = $file->getClientOriginalName();
         $file_size = $file->getSize();
         $file_type = $file->getMimeType();
-        $storage_disk = 'r2';
+        $storage_disk = 'local';
         $new_file_name = Str::uuid().".".$file->getClientOriginalExtension();
-        $file_path = $file->storeAs('documents/'.Auth::id(),$new_file_name,'r2');
+        $file_path = $file->storeAs('documents/'. Auth::id(),$new_file_name,'local');
 
 
         $document->update([
@@ -98,13 +118,11 @@ class DocumentsController extends Controller
     // Update document metadata.
     public function update(DocumentRequest $request, $id)
     {
-        $this->authorize('update', Document::class);
-    
         $document = Document::findOrFail($id);
 
-        $document->update($request->validated());
+        $this->authorize('update', $document);
 
-        $document = new DocumentResource($document);
+        $document->update($request->validated());
 
         return response()->json($document, 200);
 
@@ -113,14 +131,16 @@ class DocumentsController extends Controller
     // Delete a document.
     public function destroy($id)
     {
-        $this->authorize('delete', Document::class);
+       $document = Document::findOrFail($id);
 
-        $document = Document::findOrFail($id);
+       $this->authorize('destroy', $document);
 
         // Delete file from storage
-        if (Storage::disk('r2')->exists($document->file_path)) {
-            Storage::disk('r2')->delete($document->file_path);
+        if (!is_null($document->file_path)) {
+        if (Storage::disk('local')->exists($document->file_path)) {
+            Storage::disk('local')->delete($document->file_path);
         }
+    }
 
         $document->delete();
 
@@ -134,22 +154,21 @@ class DocumentsController extends Controller
     // Download a document.
     public function download($id)
     {   
-        $this->authorize('view', Document::class);
         $document = Document::findOrFail($id);
 
-        if (! $document) {
-            return response()->json([
-                'message' => 'Document not found',
-            ], 404);
-        }
+        $this->authorize('view', $document);
+
+        if (! $document->file_path || ! Storage::disk('local')->exists($document->file_path)) {
+        return response()->json(['message' => 'File not found'], 404);
+    }
 
         // Increment download count
         $document->increment('download_count');
 
         return response()->download(
-            storage_path('documents/r2' . $document->file_path),
-            $document->file_name
-        );
+           Storage::disk('local')->path($document->file_path),
+        $document->file_name
+    );
 
     }
 

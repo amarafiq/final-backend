@@ -36,5 +36,5 @@ Follow these steps to get your development environment running:
 
 ### 1. Clone the Repository
 ```bash
-git clone [https://github.com/amarafiq/final-backend.git](https://github.com/amarafiq/final-backend.git)
+git clone https://github.com/amarafiq/final-backend.git
 cd final-backend

@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\AccessLevel;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
@@ -56,12 +55,22 @@ class DatabaseSeeder extends Seeder
 
     // assigning permission to Manager
     $managerRole = Role::where('name', 'manager')->first();
-    $managerRole->givePermissionTo(Permission::all()); 
+    $managerRole->givePermissionTo([
+        'documents-view', 
+        'documents-create',
+        'documents-update', 
+        'documents-download', 
+        'departments-view', 
+        'categories-view'
+    ]); 
 
     // assigning permission to Employee
     $employeeRole = Role::where('name', 'employee')->first();
     $employeeRole->givePermissionTo([
-        'documents-view', 'documents-download', 'departments-view', 'categories-view'
+        'documents-view', 
+        'documents-download',
+        'departments-view', 
+        'categories-view'
     ]);
 
         $this->call([

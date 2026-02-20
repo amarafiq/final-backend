@@ -26,15 +26,26 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password), 
             'department_id' => $request->department_id,
-            'role' => $request->role,
+            'role' => $request->role
         ]);
+
+         if ($request->has('role')) {
+            $user->assignRole($request->role);
+        }
 
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
             'message' => 'User registered successfully',
-            'user' => $user,
             'token' => $token,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'department_id' => $user->department_id,
+                'roles' => $user->roles->pluck('name')->toArray(),
+                'permissions' => $user->getAllPermissions()->pluck('name')->toArray(),
+            ],
         ], 201);
     }
 
